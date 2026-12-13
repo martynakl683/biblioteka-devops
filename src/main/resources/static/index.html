@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Biblioteka</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        table { border-collapse: collapse; }
+        td, th { border: 1px solid #ccc; padding: 6px 12px; }
+        #info { color: gray; font-size: 13px; }
+    </style>
+</head>
+<body>
+<h1>Biblioteka</h1>
+<p id="info"></p>
+
+<h3>Dodaj ksiazke</h3>
+<input id="tytul" placeholder="tytul">
+<input id="autor" placeholder="autor">
+<input id="rok" placeholder="rok" size="5">
+<button onclick="dodaj()">Dodaj</button>
+
+<h3>Lista ksiazek</h3>
+<table id="lista">
+    <tr><th>ID</th><th>Tytul</th><th>Autor</th><th>Rok</th><th>Status</th><th></th></tr>
+</table>
+
+<script>
+    function zaladuj() {
+        fetch('/api/info').then(r => r.json()).then(i => {
+            document.getElementById('info').innerText = 'wersja: ' + i.wersja + ' | srodowisko: ' + i.srodowisko;
+        });
+        fetch('/api/ksiazki').then(r => r.json()).then(ksiazki => {
+            const t = document.getElementById('lista');
+            while (t.rows.length > 1) t.deleteRow(1);
+            ksiazki.forEach(k => {
+                const w = t.insertRow();
+                w.insertCell().innerText = k.id;
+                w.insertCell().innerText = k.tytul;
+                w.insertCell().innerText = k.autor;
+                w.insertCell().innerText = k.rokWydania;
+                w.insertCell().innerText = k.wypozyczona ? 'wypozyczona' : 'dostepna';
+                const akcja = k.wypozyczona ? 'zwroc' : 'wypozycz';
+                w.insertCell().innerHTML = '<button onclick="zmien(' + k.id + ',\'' + akcja + '\')">' + akcja + '</button>';
+            });
+        });
+    }
+
+    function dodaj() {
+        fetch('/api/ksiazki', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                tytul: document.getElementById('tytul').value,
+                autor: document.getElementById('autor').value,
+                rokWydania: parseInt(document.getElementById('rok').value) || 0
+            })
+        }).then(zaladuj);
+    }
+
+    function zmien(id, akcja) {
+        fetch('/api/ksiazki/' + id + '/' + akcja, {method: 'PUT'}).then(zaladuj);
+    }
+
+    zaladuj();
+</script>
+</body>
+</html>
